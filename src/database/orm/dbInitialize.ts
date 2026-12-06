@@ -36,7 +36,11 @@ class dbInitialize{
   async initializeTables(){
     const sql = fs.readFileSync(`${dataPath}/tables.sql`,'utf-8');
     const queries = sql.split(';').filter(query => query.trim() !== '');
-    queries.forEach(query=> client.query(client.format(query)))
+    // for...of + await runs the statements one after another.
+    // (forEach ignores the promises, so they all fired at once and raced each other.)
+    for (const query of queries) {
+      await client.query(query);
+    }
     this.DB_ADMIN.password = await bcrypt.hash(password,10);
     const admin = "INSERT INTO user SET ?"
     await client.query(client.format(admin,this.DB_ADMIN));
@@ -49,7 +53,9 @@ class dbInitialize{
   async insertData(){
     const sql = fs.readFileSync(`${dataPath}/data.sql`,'utf-8');
     const queries = sql.split(';').filter(query => query.trim() !== '');
-    queries.forEach(query=>client.query(client.format(query)))
+    for (const query of queries) {
+      await client.query(query);
+    }
   }
   // in the case that we want to update the admin credentials. change ENV variables to match imports
  async updateAdmin(){
