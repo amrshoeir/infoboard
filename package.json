@@ -41,5 +41,10 @@
 		"svelte-forms": "^2.3.1",
 		"svelte-fullscreen": "^2.0.0",
 		"zod": "^3.21.4"
+	},
+	"allowScripts": {
+		"bcrypt@5.1.0": true,
+		"esbuild@0.17.19": true,
+		"@sveltejs/kit@1.18.0": true
 	}
 }
