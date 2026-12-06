@@ -94,6 +94,21 @@ Other scripts: `npm run check` (svelte-check/TS), `npm run lint`, `npm run forma
 To re-seed: `podman exec -it infoboard-mysql mysql -uroot -p -e "DROP DATABASE infoboard"`,
 restart `npm run dev`, then load any page twice. The first request hits the startup race.
 
+## Git workflow
+
+- `master` is always runnable. Never commit to it directly.
+- One branch per roadmap item, named `phase-<n>/<topic>` (e.g. `phase-1/sessions`).
+  Branch from an up-to-date `master`.
+- Small commits, one change each, in Conventional Commits style:
+  `type(scope): summary`, one line, lowercase. Types: `feat`, `fix`, `refactor`, `chore`,
+  `docs`, `test`. Scopes: `db`, `auth`, `player`, `content`, `user`, `ui`, `deps`.
+- Before pushing: the app boots, and `npm run check` doesn't report **more** errors than
+  before. Baseline is 154 errors / 7 warnings (pre-existing). Once it reaches 0, it must stay 0.
+- Merge through a GitHub pull request (review your own diff there), then delete the branch.
+- Unpushed history may be rewritten (amend, reset). Pushed history is never force-pushed.
+- Line endings are LF everywhere, enforced by `.gitattributes`.
+  `*.bat`/`*.cmd`/`*.ps1` stay CRLF.
+
 ## Architecture
 
 ```
@@ -150,6 +165,9 @@ Correctness / design
 - DB bootstrap in `hooks.server.ts` isn't awaited before requests are served, so the very
   first request after a fresh DB logs `Table ... doesn't exist` (harmless, but a race).
 - Single `mysql.createConnection` for the whole app; use a pool.
+- Dev only: after Vite re-optimizes deps, the first page load can throw
+  `Cannot read properties of undefined (reading '$$')` from `svelte-fullscreen` (two Svelte
+  runtime copies). A reload fixes it. A likely fix is `optimizeDeps.include` in `vite.config.ts`.
 - Schedule filtering (`start_time < now < end_time`) runs in the browser on page load;
   the display never refreshes, so new content needs a manual reload. Filter in SQL and
   poll/push updates.
@@ -164,7 +182,7 @@ Correctness / design
 Phase 0 — Get it running
 - [x] MySQL in Podman, `.env.example`, app boots, admin logs in (fixed table-name case + un-awaited init queries)
 - [x] Seed fake users with real bcrypt hashes and a few Content rows using the bundled sample media
-- [ ] Init git hygiene: feature branches, small commits
+- [ ] Git hygiene: `.gitattributes` (done), workflow documented (done), first PR merged, stale `dev`/`ui-change` branches deleted
 
 Phase 1 — Fundamentals (fix what exists)
 - [ ] Proper auth: server-side sessions table, `httpOnly` cookie, `event.locals.user` in `hooks.server.ts`
@@ -173,6 +191,7 @@ Phase 1 — Fundamentals (fix what exists)
 - [ ] Connection pool, `fs/promises`, awaited migrations
 - [ ] Move uploads out of `src/`, validate size/type
 - [ ] Finish content edit + layout edit pages
+- [ ] Get `npm run check` to 0 errors (154 at baseline)
 
 Phase 2 — Complete the original spec
 - [ ] Image-with-text layout + Markdown rendering (sanitised)
