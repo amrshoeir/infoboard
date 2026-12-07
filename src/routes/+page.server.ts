@@ -1,10 +1,9 @@
-import type { PageServerLoad } from "../../.svelte-kit/types/src/routes/manage/$types";
+import type { PageServerLoad } from "./$types";
 import db from "../database/orm/Operations";
 
-export const load = (async (event) => {
+export const load = (async () => {
   const content = await db.getAll('content');
   const layout = await db.getAll('layout');
-  event.locals ={content,layout}
   return {
     content,
     layout
