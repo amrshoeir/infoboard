@@ -39,3 +39,16 @@ PRIMARY KEY(id),
 FOREIGN KEY(user_id) REFERENCES user(id) ON DELETE SET DEFAULT,
 FOREIGN KEY(layout_id) REFERENCES layout(id) ON DELETE CASCADE
 );
+
+-- Creating session table
+-- One row per logged-in browser. The cookie holds a random token and only its
+-- SHA-256 hash (64 hex chars) is stored here, so a leaked DB can't log anyone in.
+-- Deleting a user deletes their sessions (ON DELETE CASCADE).
+
+CREATE TABLE IF NOT EXISTS session(
+id CHAR(64) NOT NULL,
+user_id INT NOT NULL,
+expires_at DATETIME NOT NULL,
+PRIMARY KEY(id),
+FOREIGN KEY(user_id) REFERENCES user(id) ON DELETE CASCADE
+);

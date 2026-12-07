@@ -18,10 +18,9 @@ const settingCookie = (async(username:string)=>{
 
     return response;
 })
-export const load = (async ({cookies}) => {
+export const load = (async ({locals}) => {
     const users = await db.getAll('user');
-    const role = cookies.get('session')
-    if (role=='admin'){
+    if (locals.user?.role=='admin'){
         return {
             users
         };
@@ -51,20 +50,17 @@ export const actions = {
             throw redirect(303, '/manage/user')
         }
     },
-    edit: async ({request,cookies})=>{
+    edit: async ({request,locals})=>{
         const data = await request.formData()
         const user_id = to_number(data.get('id'));
-        const userCookie = cookies.get('user')
-        const sessionUser = await db.getOne('user',await db.getIdByKey('user','username',userCookie))
         const editingUser = await db.getOne('user',user_id)
         const username = data.get('username') as string;
         let role = data.get("role") as string;
-        if(sessionUser.id==editingUser.id){
+        if(locals.user?.id==editingUser.id){
             if(role=="inactive" || role=="content_creator"){
                 console.log("can't edit online user's role")
                 role=editingUser.role;
             }
-            cookies.set("user",username,{path:'/'})
         }
         const password = data.get('password') as string;
         const userData = {
@@ -79,12 +75,11 @@ export const actions = {
         await db.update(user,userData.id)
         throw redirect(303,'/manage/user')
     },
-    delete: async({request,cookies})=>{
+    delete: async({request,locals})=>{
         const data = await request.formData()
         const id = data.get("id") as any;
         const user = await db.getOne('user',id);
-        const username = cookies.get('user')
-        if(user.username != username){
+        if(user.id != locals.user?.id){
             await db.delete(new User(user));
             throw redirect(303,"/manage/user")
         }

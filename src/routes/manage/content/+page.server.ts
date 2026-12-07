@@ -10,13 +10,11 @@ import path from "path";
 
 const layouts_path="src/lib/assets/layouts/";
 
-export const load = (async ({cookies}) => {
-    const role = cookies.get('session')
-    const username = cookies.get('user')
-    const user = await db.getOne('user',(await db.getIdByKey("user","username",username)));
+export const load = (async ({locals}) => {
+    const user = locals.user;
     const content = await db.getAll('content');
     const layout = await db.getAll('layout') as object[];
-    if (role=='admin' || role == 'content_creator'){
+    if (user?.role=='admin' || user?.role == 'content_creator'){
         return {
             user,
             content,

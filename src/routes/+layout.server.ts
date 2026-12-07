@@ -1,11 +1,9 @@
-import type { LayoutServerLoad } from "../../.svelte-kit/types/src/routes/$types";
+import type { LayoutServerLoad } from "./$types";
 
 
-export const load = (async ({cookies}) => {
-  const user = await cookies.get('user')
-  const role = await cookies.get('session')
+export const load = (async ({locals}) => {
   return {
-    user,
-    role
+    user: locals.user?.username,
+    role: locals.user?.role
   };
 })satisfies LayoutServerLoad
