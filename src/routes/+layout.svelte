@@ -1,10 +1,9 @@
 <script lang="ts">
   import { page } from "$app/stores";
-  import { goto } from "$app/navigation";
   import '@picocss/pico';
   import '../app.css';
   export let data;
-  const session = data.role;
+  $: session = data.role;
   $: route = $page.url.pathname as string;
   $: userState=data.user? 'Content Panel':'';
     const format= (route)=>{
@@ -16,23 +15,6 @@
         default: return 'InfoBoard'
     }
 
-  }
-   const logoutUser= async()=> {
-    try {
-      const response = await fetch('/manage/user', {
-        method: 'POST'
-      });
-      if (response.ok) {
-        setTimeout(()=>{
-          location.reload();
-        },500)
-        await goto('/manage')
-      } else {
-        console.error('Failed to logout user');
-      }
-    } catch (error) {
-      console.error(error);
-    }
   }
 </script>
 <header>
@@ -59,8 +41,12 @@
         <li>
           Logged in: {data.user}
         </li>
-        <li on:keypress on:click={()=>{logoutUser()}}>
-          <a role="button" href="/manage">Logout</a>
+        <li>
+          <!-- plain form POST: works without JavaScript, and the full page load
+               afterwards refreshes everything that depended on the old session -->
+          <form method="POST" action="/logout" class="logout">
+            <button type="submit">Logout</button>
+          </form>
         </li>
       {:else}
         <li>
@@ -89,6 +75,13 @@
         height:2rem;
         padding:2rem;
         margin:0.5rem;
+    }
+    .logout{
+        margin:0;
+    }
+    .logout button{
+        margin:0;
+        width:auto;
     }
     h4{
         margin:1rem;
