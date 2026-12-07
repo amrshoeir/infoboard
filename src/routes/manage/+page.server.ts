@@ -1,4 +1,6 @@
 import db from "$database/orm/Operations"
+import { createSession, SESSION_DAYS } from "$lib/server/session";
+import { dev } from "$app/environment";
 import type {Actions} from "@sveltejs/kit";
 import {error, redirect} from "@sveltejs/kit";
 
@@ -12,22 +14,20 @@ export const actions = {
         if(email&&password) {
             if(await db.verifyPassword(email, password)) {
                 const role = await db.checkRole(email) as string;
+                if(role!="admin" && role!="content_creator"){
+                    throw error(403,{message:"Denied Access"})
+                }
                 const id = await db.getIdByKey('user',"email",email)
-                let username = await db.getOne('user',id);
-                username = username.username;
-                if(role=="admin"){
-                    cookies.set("session","admin")
-                    cookies.set("user",username)
-                    throw redirect(303, '/manage/user')
-                }
-                if(role=="content_creator"){
-                    cookies.set("session","content_creator")
-                    cookies.set("user",username)
-                    throw redirect(303, '/manage/content')
-                }
-                throw error(403,{message:"Denied Access"})
+                const token = await createSession(id);
+                cookies.set("session", token, {
+                    path: '/',                           // sent on every page, not just /manage
+                    httpOnly: true,                      // page JavaScript can't read it (XSS)
+                    sameSite: 'lax',                     // not sent on cross-site POSTs (CSRF)
+                    secure: !dev,                        // HTTPS-only in production
+                    maxAge: 60 * 60 * 24 * SESSION_DAYS  // seconds, same lifetime as the DB row
+                })
+                throw redirect(303, role=="admin" ? '/manage/user' : '/manage/content')
             }else {
-                console.log(email +' ' + password)
                 console.log("verification went wrong ig")
             }
         }else {
