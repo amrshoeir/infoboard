@@ -182,7 +182,7 @@ Correctness / design
 Phase 0 — Get it running
 - [x] MySQL in Podman, `.env.example`, app boots, admin logs in (fixed table-name case + un-awaited init queries)
 - [x] Seed fake users with real bcrypt hashes and a few Content rows using the bundled sample media
-- [ ] Git hygiene: `.gitattributes` (done), workflow documented (done), first PR merged, stale `dev`/`ui-change` branches deleted
+- [x] Git hygiene: `.gitattributes`, workflow documented, first PR merged, stale `dev`/`ui-change` branches deleted
 
 Phase 1 — Fundamentals (fix what exists)
 - [ ] Proper auth: server-side sessions table, `httpOnly` cookie, `event.locals.user` in `hooks.server.ts`
