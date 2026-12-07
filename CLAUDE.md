@@ -113,7 +113,7 @@ restart `npm run dev`, then load any page twice. The first request hits the star
 
 ```
 src/
-  hooks.server.ts            route guard (cookie check) + DB bootstrap on startup
+  hooks.server.ts            validates the session cookie → event.locals.user, route guard, DB bootstrap
   database/
     db.ts                    one mysql2 connection (top-level await)
     tables.sql, data.sql     schema + seed
@@ -125,15 +125,18 @@ src/
     components/players/MainScreen.svelte   the actual player (Slideshow/SimplerSlideshow are older drafts)
     components/layouts/{Image,Gallery,Video}.svelte   one component per layout, receive `element`
     components/forms/…       add/edit forms; NewContentForm switches fragment by layout
+    server/session.ts        create/validate/delete sessions (SHA-256 of a random token in `session`)
     utils.ts                 unused zod schemas
   routes/
     +page.*                  "/" — the public display (player)
     manage/+page.*           login (form action `login`)
-    manage/user/…            admin user CRUD (form actions add/edit/delete); POST +server.ts = logout
+    logout/+server.ts        POST: deletes the session row + cookie
+    manage/user/…            admin user CRUD (form actions add/edit/delete)
     manage/content/…         content+layout CRUD (actions addContent/editContent/deleteContent/editLayout/addLayout/deleteLayout)
 ```
 
 Data model (`tables.sql`): `User(id, username, password, name, email, role SET)`,
+`Session(id = sha256(token), user_id, expires_at)`,
 `Layout(id, name, duration, layout_data JSON, user_id)`,
 `Content(id, name, duration, start_time, end_time, content_data JSON, user_id, layout_id)`.
 `content_data` holds `{title, layout, youtube, path, file_names[], durationArray?}`; the
@@ -144,10 +147,9 @@ Aliases (`svelte.config.js`): `$database` → `src/database`, `$Layouts` → `sr
 ## Known issues (fix these as learning milestones, not all at once)
 
 Security
-- **Auth is a forgeable cookie**: login sets `session=admin|content_creator` and
-  `user=<username>` in plain cookies. Anyone can set `session=admin` in devtools.
-  Needs real sessions (random session id stored server-side, or signed JWT), `httpOnly`,
-  `secure`, `sameSite`, and role checks read from the DB/`event.locals`.
+- The User Panel `load` returns every user row **including password hashes** to the browser.
+- The edit-user action stores a newly typed password **unhashed**.
+- Expired `session` rows are never cleaned up (they're ignored, but pile up).
 - Authorisation is per-page `load` only; **form actions don't check the role** (a
   content creator can POST to `/manage/user?/add`).
 - SQL built with string interpolation of table/column names (`getAll(table)`, `get(key)`,
@@ -175,7 +177,7 @@ Correctness / design
   `console.log` and return nothing to the UI.
 - Types imported from `../../.svelte-kit/types/...` paths instead of `./$types`.
 - `svelte/internal`'s `to_number` used as a utility (private API).
-- Dead code: `Slideshow.svelte`, `SimplerSlideshow.svelte`, `settingCookie`, `generateJWT`.
+- Dead code: `Slideshow.svelte`, `SimplerSlideshow.svelte`, `settingCookie`, `generateJWT` (and `jsonwebtoken`).
 
 ## Roadmap (learning-ordered)
 
@@ -185,7 +187,7 @@ Phase 0 — Get it running
 - [x] Git hygiene: `.gitattributes`, workflow documented, first PR merged, stale `dev`/`ui-change` branches deleted
 
 Phase 1 — Fundamentals (fix what exists)
-- [ ] Proper auth: server-side sessions table, `httpOnly` cookie, `event.locals.user` in `hooks.server.ts`
+- [x] Proper auth: server-side sessions table, `httpOnly` cookie, `event.locals.user` in `hooks.server.ts`
 - [ ] Role guards on every load **and** action
 - [ ] Validate all form input with zod; return `fail()` errors and show them in forms
 - [ ] Connection pool, `fs/promises`, awaited migrations
