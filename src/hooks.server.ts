@@ -20,13 +20,14 @@ start_mysql().then(async ()=>{
     console.log("MYSQL Connected")
     console.log("Initializing DB..");
     await db.initializeDB();
-    if(await db.checkIfExists('user')){
+    const isFresh = !(await db.checkIfExists('user'));
+    await db.initializeTables();
+    if(isFresh){
+        await db.seed();
+        console.log("Tables created and seeded. :) you're good to go.")
+    }else{
         await db.updateAdmin();
         console.log('admin updated');
-    }else{
-        console.log("DB Initialized. Creating tables..");
-        await db.initializeTables();
-        console.log("Tables created. :) you're good to go.")
     }
 });
 

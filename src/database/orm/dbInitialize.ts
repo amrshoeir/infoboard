@@ -31,8 +31,8 @@ class dbInitialize{
       console.log(`${table} table: ${res[0].length>0?'exists':'not found'}`)
       return res[0].length>0;
 }
-  // reads tables.sql which creates the tables if they don't already exist within this db.
-  // this only happens if the user table is not existing, since the layouts cannot be defined without a user.
+  // runs tables.sql on every start. Every statement is CREATE TABLE IF NOT EXISTS,
+  // so existing tables are left alone and newly added ones get created.
   async initializeTables(){
     const sql = fs.readFileSync(`${dataPath}/tables.sql`,'utf-8');
     const queries = sql.split(';').filter(query => query.trim() !== '');
@@ -41,6 +41,9 @@ class dbInitialize{
     for (const query of queries) {
       await client.query(query);
     }
+  }
+  // first start only: inserts the admin from .env, then the dummy data.
+  async seed(){
     this.DB_ADMIN.password = await bcrypt.hash(password,10);
     const admin = "INSERT INTO user SET ?"
     await client.query(client.format(admin,this.DB_ADMIN));
